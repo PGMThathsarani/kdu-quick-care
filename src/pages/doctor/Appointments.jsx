@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { db } from '../../config/firebase';
-import { collection, query, where, onSnapshot, updateDoc, doc, deleteDoc } from 'firebase/firestore';
+import { collection, query, where, onSnapshot, updateDoc, doc, addDoc, serverTimestamp } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { Calendar, Clock, CheckCircle, XCircle, User, FileText, AlertCircle } from 'lucide-react';
 
@@ -20,7 +20,8 @@ export default function Appointments({ doctorId }) {
 
     const unsubscribe = onSnapshot(q, (snapshot) => {
       const list = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
-      setAppointments(list);
+      // Rejected appointments also have Approved === false, so keep them out of Pending
+      setAppointments(list.filter((a) => a.status !== 'rejected'));
     }, (error) => {
       console.error('Error fetching appointments:', error);
     });
@@ -28,22 +29,33 @@ export default function Appointments({ doctorId }) {
     return () => unsubscribe();
   }, [doctorId, filter]);
 
-  const handleApproval = async (appointmentId, status) => {
+  const handleApproval = async (appointment, approved) => {
+    const status = approved ? 'approved' : 'rejected';
     try {
-      const appointmentRef = doc(db, 'Appointments', appointmentId);
-      await updateDoc(appointmentRef, { Approved: status });
-      alert(`Appointment ${status ? 'approved' : 'rejected'}`);
+      const appointmentRef = doc(db, 'Appointments', appointment.id);
+      await updateDoc(appointmentRef, { Approved: approved, status });
     } catch (error) {
       console.error('Error updating appointment status:', error);
+      alert('Could not update the appointment. Please try again.');
+      return;
     }
-  };
 
-  const approveAppointment = (appointmentId) => {
-    handleApproval(appointmentId, true);
-  };
-
-  const rejectAppointment = (appointmentId) => {
-    handleApproval(appointmentId, false);
+    // The decision is already saved, so a failed notification must not undo it
+    try {
+      await addDoc(collection(db, 'notifications'), {
+        type: 'student-notify',
+        studentId: appointment.st_id,
+        studentName: appointment.st_name,
+        doctorId: appointment.dr_id,
+        doctorName: appointment.dr_name || 'Your doctor',
+        message: `Your appointment request "${appointment.Title}" was ${status}.`,
+        read: false,
+        timestamp: serverTimestamp(),
+      });
+    } catch (error) {
+      console.error('Error notifying student:', error);
+    }
+    alert(`Appointment ${status}`);
   };
 
   function formatDate(timestamp) {
@@ -166,7 +178,7 @@ export default function Appointments({ doctorId }) {
                     {filter === 'pending' && (
                       <div className="flex gap-2 mt-4 ml-15">
                         <Button 
-                          onClick={() => approveAppointment(appointment.id)}
+                          onClick={() => handleApproval(appointment, true)}
                           className="gap-2 bg-black hover:bg-gray-800"
                           size="sm"
                         >
@@ -175,7 +187,7 @@ export default function Appointments({ doctorId }) {
                         </Button>
                         <Button 
                           variant="outline" 
-                          onClick={() => rejectAppointment(appointment.id)}
+                          onClick={() => handleApproval(appointment, false)}
                           className="gap-2 border-gray-300 hover:bg-gray-50"
                           size="sm"
                         >

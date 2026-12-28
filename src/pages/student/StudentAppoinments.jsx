@@ -1,11 +1,10 @@
 import React, { useEffect, useState } from "react";
-import { collection, query, where, onSnapshot, orderBy } from "firebase/firestore";
+import { collection, query, where, onSnapshot } from "firebase/firestore";
 import { db } from "../../config/firebase";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import {
   Calendar,
-  Clock,
   User,
   CheckCircle2,
   Clock3,
@@ -115,10 +114,10 @@ export default function StudentAppointments({ studentId }) {
     );
   }
 
-  const pendingAppointments = appointments.filter((a) => a.Approved === false);
-  const approvedAppointments = appointments.filter((a) => a.Approved === true);
+  const pendingAppointments = appointments.filter((a) => getStatus(a) === "pending");
+  const approvedAppointments = appointments.filter((a) => getStatus(a) === "approved");
   const otherAppointments = appointments.filter(
-    (a) => a.Approved !== false && a.Approved !== true
+    (a) => !["pending", "approved"].includes(getStatus(a))
   );
 
   return (
@@ -182,7 +181,7 @@ export default function StudentAppointments({ studentId }) {
             <div className="flex items-center gap-2 mb-3">
               <Calendar className="w-4 h-4 text-gray-600" />
               <h3 className="font-semibold text-sm text-gray-700">
-                Past Appointments
+                Rejected and Past Appointments
               </h3>
             </div>
             <div className="space-y-3">
@@ -203,8 +202,13 @@ export default function StudentAppointments({ studentId }) {
   );
 }
 
+// Older appointments have no status field, so fall back to Approved
+function getStatus(appointment) {
+  return appointment.status || (appointment.Approved ? "approved" : "pending");
+}
+
 function AppointmentCard({ appointment, getStatusConfig, formatDate, formatTime }) {
-  const statusConfig = getStatusConfig(appointment.status);
+  const statusConfig = getStatusConfig(getStatus(appointment));
   const StatusIcon = statusConfig.icon;
 
   return (
@@ -217,7 +221,7 @@ function AppointmentCard({ appointment, getStatusConfig, formatDate, formatTime 
               src={
                 appointment.doctorAvatar ||
                 `https://ui-avatars.com/api/?name=${encodeURIComponent(
-                  appointment.doctorName || "Doctor"
+                  appointment.dr_name || "Doctor"
                 )}`
               }
             />
@@ -227,7 +231,7 @@ function AppointmentCard({ appointment, getStatusConfig, formatDate, formatTime 
           </Avatar>
           <div className="flex-1 min-w-0">
             <p className="font-semibold text-sm text-gray-900 truncate">
-              {appointment.doctorName || "Doctor"}
+              {appointment.dr_name || "Doctor"}
             </p>
             <p className="text-xs text-gray-500">
               {appointment.specialization || "General Consultation"}
@@ -244,19 +248,18 @@ function AppointmentCard({ appointment, getStatusConfig, formatDate, formatTime 
       <div className="space-y-2 mb-3">
         <div className="flex items-center gap-2 text-sm">
           <Calendar className="w-4 h-4 text-gray-400" />
-          <span className="text-gray-700">{formatDate(appointment.created)}</span>
-        </div>
-        <div className="flex items-center gap-2 text-sm">
-          <Clock className="w-4 h-4 text-gray-400" />
-          <span className="text-gray-700">{formatTime(appointment.created) || "Time TBD"}</span>
+          <span className="text-gray-700">{formatDate(appointment.AppointmentDate)}</span>
         </div>
       </div>
 
       {/* Reason */}
-      {appointment.reason && (
+      {appointment.Title && (
         <div className="bg-gray-50 rounded-md p-3 border border-gray-100">
           <p className="text-xs font-medium text-gray-500 mb-1">Reason for Visit</p>
-          <p className="text-sm text-gray-700">{appointment.reason}</p>
+          <p className="text-sm text-gray-700">{appointment.Title}</p>
+          {appointment.Description && (
+            <p className="text-sm text-gray-600 mt-1">{appointment.Description}</p>
+          )}
         </div>
       )}
 
@@ -279,8 +282,8 @@ function AppointmentCard({ appointment, getStatusConfig, formatDate, formatTime 
       {/* Request Date */}
       <div className="mt-3 pt-3 border-t border-gray-100">
         <p className="text-xs text-gray-400">
-          Requested on {formatDate(appointment.createdAt)} at{" "}
-          {formatTime(appointment.createdAt)}
+          Requested on {formatDate(appointment.created)} at{" "}
+          {formatTime(appointment.created)}
         </p>
       </div>
     </div>

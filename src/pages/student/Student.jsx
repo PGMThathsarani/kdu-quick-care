@@ -340,7 +340,7 @@ export default function Student() {
                     <Bell className="w-5 h-5" />
                     Notifications
                   </DialogTitle>
-                  <StudentNotifications studentId={user?.id} />
+                  <StudentNotifications studentId={user?.uid} />
                 </SheetContent>
               </Sheet>
 

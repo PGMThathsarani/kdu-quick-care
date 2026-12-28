@@ -1,6 +1,6 @@
 # KDU QuickCare
 
-A campus health web app that connects students with doctors at General Sir John Kotelawala Defence University (KDU). Students can find a doctor, chat with them and request an appointment. Doctors can reply and approve requests.
+A campus health web app that connects students with doctors at General Sir John Kotelawala Defence University (KDU). Students can find a doctor, chat with them and request an appointment. Doctors can reply and approve or reject requests.
 
 ![QuickCare home page](docs/home.jpg)
 
@@ -11,12 +11,13 @@ A campus health web app that connects students with doctors at General Sir John 
 - Search for doctors by name, email or specialization
 - Start a chat with a doctor and send messages in real time
 - Request an appointment with a title, description and date
-- See their appointments update live
+- See their appointments update live as pending, approved or rejected
+- Get a notification when a doctor approves or rejects a request
 
 **Doctors**
 
 - See their student chats in one place and reply in real time
-- View pending and approved appointments, and approve requests
+- View pending and approved appointments, and approve or reject requests
 - Get a notification when a student requests an appointment
 
 **Accounts**
@@ -45,8 +46,8 @@ There is no separate server. The React app talks directly to Firebase.
 | --- | --- |
 | `Users` | Name, email, role and doctor specialization |
 | `chats` | One document for each student and doctor pair, with a `messages` subcollection |
-| `Appointments` | Appointment requests and whether they are approved |
-| `notifications` | Alerts for doctors about new requests |
+| `Appointments` | Appointment requests and their status |
+| `notifications` | Alerts for doctors about new requests, and for students about decisions |
 
 ## Run it locally
 
