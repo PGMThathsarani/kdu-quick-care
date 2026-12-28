@@ -4,10 +4,12 @@ import { collection, query, where, onSnapshot } from 'firebase/firestore';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { Bell, Clock, User, MessageCircle } from 'lucide-react';
 
-export default function DoctorNotifications({studentId}) {
+export default function StudentNotifications({studentId}) {
   const [notifications, setNotifications] = useState([]);
 
   useEffect(() => {
+    if (!studentId) return;
+
     const notificationsRef = collection(db, 'notifications');
     const q = query(
       notificationsRef,
@@ -71,8 +73,8 @@ export default function DoctorNotifications({studentId}) {
               <div className="flex gap-3">
                 <Avatar className="h-11 w-11 border-2 border-gray-100 flex-shrink-0">
                   <AvatarImage 
-                    src={`https://ui-avatars.com/api/?name=${encodeURIComponent(notification.studentName || 'Student')}`}
-                    alt="Student Avatar"
+                    src={`https://ui-avatars.com/api/?name=${encodeURIComponent(notification.doctorName || 'Doctor')}`}
+                    alt="Doctor Avatar"
                   />
                   <AvatarFallback className="bg-gray-100 text-gray-700">
                     <User className="w-5 h-5" />
@@ -82,7 +84,7 @@ export default function DoctorNotifications({studentId}) {
                 <div className="flex-1 min-w-0">
                   <div className="flex items-start justify-between gap-2 mb-1">
                     <p className="font-semibold text-sm text-gray-900 truncate">
-                      {notification.studentName}
+                      {notification.doctorName || 'Doctor'}
                     </p>
                     <div className="flex items-center gap-1 text-xs text-gray-500 flex-shrink-0">
                       <Clock className="w-3 h-3" />
